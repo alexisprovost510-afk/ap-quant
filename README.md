@@ -38,7 +38,7 @@ Fixed ETF membership avoids historical index-constituent look-ahead in the initi
 6. `streamlit run dashboard/app.py` for the optional local research view.
 7. `node --test test-web/*.test.mjs` for the web API tests.
 
-The hosted web app requires a separate Cloudflare Worker, D1 database, and deployment secrets. See `docs/deployment.md`. No connected TradeLocker demo account or verified ten-year result is included in this repository.
+The hosted web app requires a separate Cloudflare Worker, D1 database, and deployment secrets. See `docs/deployment.md`. A real TradeLocker demo login and independent audit of the ten-year simulation are still pending.
 
 ## Initial research result
 

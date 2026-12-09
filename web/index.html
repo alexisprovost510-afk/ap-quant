@@ -4,16 +4,24 @@
   <meta name="color-scheme" content="dark"><title>AP Quant — Systematic Intelligence</title>
   <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/desk.css"><script type="module" src="/app.js"></script>
 </head><body>
-  <header class="topbar"><a href="/" class="brand"><span class="mark">A<span>Q</span></span><span>AP <strong>QUANT</strong><small>RESEARCH TERMINAL</small></span></a>
+  <header class="topbar"><a href="/" class="brand"><span class="mark">A<span>Q</span></span><span>AP <strong>QUANT</strong><small>TRADING RESEARCH</small></span></a>
     <div class="top-right"><span class="terminal-version">DESK / 01</span><span class="mode-chip"><span class="mode-dot"></span> RESEARCH MODE</span><span id="userBadge" class="user-badge hidden"></span><button id="logout" class="ghost hidden">Sign out</button></div>
   </header>
   <main id="authScreen" class="auth-wrap">
-    <div class="hero-copy"><div class="eyebrow">AP QUANT / RESEARCH DESK</div><h1>Evidence before<br><em>execution.</em></h1>
-      <p>A private desk for ETF rotation research, risk controls and documented backtests. Connect a TradeLocker demo account when you are ready to inspect it.</p>
-      <div class="auth-spec"><div><span>01</span><strong>MARKET DATA</strong><small>Adjusted ETF history</small></div><div><span>02</span><strong>STRATEGY</strong><small>Point-in-time signals</small></div><div><span>03</span><strong>RISK ENGINE</strong><small>Exposure and drawdown limits</small></div><div><span>04</span><strong>EXECUTION</strong><small>Disabled in this release</small></div></div>
-      <div class="hero-footer">RESEARCH SIMULATIONS ONLY <span>·</span> NO LIVE ORDER ROUTING</div>
+    <div class="hero-copy">
+      <div class="hero-stage">
+        <img class="hero-photo" src="/assets/quant-analyst.webp" alt="Analyst reviewing market charts at a trading desk" fetchpriority="high">
+        <div class="hero-top"><span>AP QUANT / TRADING RESEARCH</span><span>DATA · STRATEGY · RISK</span></div>
+        <div class="hero-stage-copy"><div class="eyebrow">THE QUANT RESEARCH DESK</div><h1>See the market.<br><em>Test the thesis.</em></h1>
+          <p>Explore ETF signals, backtests and portfolio risk in one private workspace. Connect a TradeLocker demo account to inspect it.</p></div>
+      </div>
+      <div class="story-grid">
+        <div class="story-photo"><img src="/assets/financial-district.webp" alt="Modern financial district seen through a refined office interior" loading="lazy"><span>BUILT FOR A CLEARER VIEW</span></div>
+        <div class="auth-spec"><div><span>01</span><strong>MARKET DATA</strong><small>Adjusted ETF history</small></div><div><span>02</span><strong>QUANT SIGNALS</strong><small>Point-in-time factors</small></div><div><span>03</span><strong>RISK ENGINE</strong><small>Exposure and drawdown limits</small></div><div><span>04</span><strong>DEMO ACCESS</strong><small>Read-only TradeLocker connection</small></div></div>
+      </div>
+      <div class="hero-footer">RESEARCH SIMULATIONS ONLY <span>·</span> LIVE ORDER ROUTING DISABLED</div>
     </div>
-    <section class="auth-card panel"><div class="card-kicker">SECURE WORKSPACE / APQ-01</div><h2 id="authTitle">Terminal access</h2><p id="authIntro">Sign in to open your research desk.</p>
+    <section class="auth-card panel"><div class="card-kicker">SECURE ACCESS / AP QUANT</div><h2 id="authTitle">Sign in to your trading desk</h2><p id="authIntro">Open your research workspace and explore the data behind each decision.</p>
       <form id="authForm"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
         <label>Password<input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="12" required placeholder="At least 12 characters"></label>
         <button id="authSubmit" class="primary" type="submit">Sign in <span>↗</span></button></form>

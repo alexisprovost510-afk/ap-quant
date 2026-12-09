@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>AP Quant — Systematic Intelligence</title>
+  <link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+</head><body>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar"><a href="/" class="brand"><span class="mark">AP<span>Q</span></span><span>AP <strong>QUANT</strong><small>RESEARCH TERMINAL</small></span></a>
+    <div class="top-right"><span class="mode-dot"></span><span>RESEARCH & DEMO ONLY</span><span id="userBadge" class="user-badge hidden"></span><button id="logout" class="ghost hidden">Sign out</button></div>
+  </header>
+  <main id="authScreen" class="auth-wrap">
+    <div class="hero-copy"><div class="eyebrow">SYSTEMATIC INTELLIGENCE / DISCIPLINED EXECUTION</div><h1>Quant research,<br><em>under your control.</em></h1>
+      <p>Explore factor driven ETF rotation, inspect transparent backtests, and connect a TradeLocker demo account in one private workspace.</p>
+      <div class="hero-tags"><span>POINT-IN-TIME SIGNALS</span><span>EXPLICIT RISK</span><span>DEMO CONNECTION</span></div>
+      <div class="hero-footer">No verified performance is displayed until a documented research run is imported. Trading with real money is disabled.</div>
+    </div>
+    <section class="auth-card panel"><div class="card-kicker">YOUR WORKSPACE</div><h2 id="authTitle">Welcome back</h2><p id="authIntro">Sign in to access your research terminal.</p>
+      <form id="authForm"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <label>Password<input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="12" required placeholder="At least 12 characters"></label>
+        <button id="authSubmit" class="primary" type="submit">Sign in <span>↗</span></button></form>
+      <div class="card-bottom"><span id="authSwitchText">New to AP Quant?</span> <button id="authSwitch" class="text-button">Create an account</button></div>
+      <p id="authMessage" class="message" role="status"></p>
+    </section>
+  </main>
+  <div id="terminal" class="terminal hidden">
+    <aside class="sidebar"><div class="sidebar-label">WORKSPACE</div>
+      <nav id="nav"><button data-page="overview" class="active">◫ <span>Overview</span></button><button data-page="research">◇ <span>Quant research</span></button>
+        <button data-page="backtests">⌁ <span>Backtesting</span></button><button data-page="portfolio">▦ <span>Portfolio</span></button>
+        <button data-page="activity">≡ <span>Trading activity</span></button><button data-page="lab">✳ <span>Strategy lab</span></button></nav>
+      <div class="sidebar-bottom"><div class="status-tag">● SYSTEM STATUS</div><strong>Research mode</strong><small>Orders and live trading disabled</small></div>
+    </aside>
+    <div class="content">
+      <div class="content-head"><div><div class="eyebrow">AP QUANT / <span id="crumb">OVERVIEW</span></div><h1 id="pageTitle">Overview</h1><p id="pageIntro">A clear view of your research workspace and demo connection.</p></div><span id="dateStamp" class="date-stamp"></span></div>
+      <div id="pageContent"></div>
+      <footer>AP Quant · Research and demo use only · Backtests are simulations, not forecasts or verified returns.</footer>
+    </div>
+  </div>
+</body></html>

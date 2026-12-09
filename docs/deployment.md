@@ -2,6 +2,8 @@
 
 AP Quant is live at <https://ap-quant.apclipstudio.workers.dev>. It uses the `ap-quant` Worker and its own `ap-quant-db` D1 database, separate from AP Clip Studio. Account signup, login, logout and research upload were checked against the deployed site on 2026-12-09; the temporary account and report were removed afterward. A real TradeLocker demo connection still needs an eligible demo account before it can be marked verified.
 
+On 2026-12-09, the liquidity radar fetched public Kraken Level 2 books for four CAD pairs on the hosted Worker. The signed-in UI displayed sourced spreads, depth, break-even maker fees and modeled net quote edge. Starting the paper maker showed two-sided quotes when a pair qualified; raising the fee scenario removed eligibility and reset the local paper session. The synthetic QA account was deleted afterward. No exchange fill, live order or realized return was verified.
+
 ## Cloudflare setup
 
 The D1 binding is recorded in `wrangler.jsonc`, the schema in `worker/schema.sql` has been applied remotely, and `AP_QUANT_TOKEN_ENCRYPTION_KEY` is set as a Worker secret. To publish later code updates, run `npx wrangler whoami` and `npx wrangler deploy` from this repository. Apply future D1 migrations before deploying code that requires them.

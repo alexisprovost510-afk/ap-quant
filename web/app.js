@@ -1,8 +1,21 @@
+import {newPaperSession, advancePaper, paperMetrics, withFeeScenario} from './paper-maker.js';
+
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const pct = value => typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : '—';
 const money = value => typeof value === 'number' && Number.isFinite(value) ? new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(value) : '—';
-let me = null, report = null, page = 'overview', signup = false;
+let me = null, report = null, page = 'radar', signup = false;
+let marketData = null, marketError = '', marketLoading = false, selectedMarket = null, paper = null, paperSessions = {}, marketTimer;
+let rawMarketData = null, feeScenario = 10;
+const cad = value => typeof value === 'number' && Number.isFinite(value)
+  ? new Intl.NumberFormat('en-CA', {style:'currency',currency:'CAD',maximumFractionDigits:2}).format(value) : '—';
+const priceCad = value => typeof value === 'number' && Number.isFinite(value)
+  ? new Intl.NumberFormat('en-CA', {style:'currency',currency:'CAD',minimumFractionDigits:2,
+    maximumFractionDigits:value < 10 ? 5 : value < 1000 ? 3 : 2}).format(value) : '—';
+const priceNumber = value => typeof value === 'number' && Number.isFinite(value)
+  ? new Intl.NumberFormat('en-CA', {minimumFractionDigits:2,
+    maximumFractionDigits:value < 10 ? 5 : value < 1000 ? 3 : 2}).format(value) : '—';
+const bps = value => typeof value === 'number' && Number.isFinite(value) ? `${value > 0 ? '+' : ''}${value.toFixed(1)} bps` : '—';
 const authScenes = [...document.querySelectorAll('.auth-scene')];
 const authDots = [...document.querySelectorAll('.auth-dot')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,6 +53,7 @@ async function api(path, method = 'GET', data) {
 }
 
 function showAuth() {
+  clearInterval(marketTimer); marketData = null; rawMarketData = null; marketError = ''; paper = null; paperSessions = {};
   $('authScreen').classList.remove('hidden'); $('terminal').classList.add('hidden');
   $('authBackdrop').classList.remove('hidden'); document.body.classList.add('auth-view'); scheduleScene();
   $('userBadge').classList.add('hidden'); $('logout').classList.add('hidden');
@@ -48,7 +62,7 @@ function showTerminal() {
   $('authScreen').classList.add('hidden'); $('terminal').classList.remove('hidden');
   $('authBackdrop').classList.add('hidden'); document.body.classList.remove('auth-view'); clearTimeout(sceneTimer);
   $('userBadge').textContent = me.user.email; $('userBadge').classList.remove('hidden'); $('logout').classList.remove('hidden');
-  render();
+  render(); startMarketPolling();
 }
 function empty(title, description, action = '') {
   return `<div class="empty"><span class="empty-icon">⌁</span><strong>${esc(title)}</strong><p>${esc(description)}</p>${action}</div>`;
@@ -156,7 +170,62 @@ function lab() {return `<div class="desk-banner"><span class="signal-light"></sp
   <div class="desk-bottom"><div class="panel wide-card"><span class="tile-label">CURRENT RUN PARAMETERS</span><h2>Experiment configuration</h2>${report ? `${metric('Rebalance',report.config?.rebalance)}${metric('Top assets',report.config?.strategy?.top_n)}${metric('Commission',`${report.config?.backtest?.commission_bps} bps`)}${metric('Slippage',`${report.config?.backtest?.slippage_bps} bps`)}${metric('Source checksum',report.data?.sha256?.slice(0,16)+'…')}` : empty('No experiment loaded','Import a CLI report to inspect its exact configuration.')}<p class="small">The full parameter set and checksum are stored in the report.</p></div>
   <div class="panel wide-card"><span class="tile-label">VALIDATION STATUS</span><h2>Research controls</h2>${metric('Chronological segment',report?.chronological_last_30_percent ? 'AVAILABLE' : 'PENDING')}${metric('Bootstrap interval',report?.excess_return_uncertainty?.resamples ? `${report.excess_return_uncertainty.resamples} resamples` : 'PENDING')}${metric('Walk-forward tuning','PLANNED')}${metric('Independent data audit','PLANNED')}<div class="notice">A historical result should not be tuned repeatedly to beat a benchmark. Keep failed experiments visible.</div></div></div>`;}
 
-const pages = {overview:['Overview','A clear view of your research workspace and demo connection.',overview],research:['Quant research','Factor logic and ETF universe.',research],backtests:['Backtesting','Reproducible simulations with explicit assumptions.',backtests],portfolio:['Portfolio','Risk guardrails and demo connection.',portfolio],activity:['Trading activity','Transparent simulation history and execution status.',activity],lab:['Strategy lab','Track assumptions and validation work.',lab]};
+function radar() {
+  if (!marketData) return `<div class="radar-hero panel"><div><span class="tile-label">AP QUANT / MARKET MAKER LAB</span><h2>Price the gap.<br><em>Prove the edge.</em></h2><p>Reading public CAD spot order books to find where a paper market maker could quote after modeled costs.</p></div><span class="radar-live">${marketLoading ? 'CONNECTING TO MARKET DATA' : 'DATA UNAVAILABLE'}</span></div>
+    <div class="panel wide-card lower-grid">${empty('Waiting for public order books',marketError || 'The live market feed is loading. No opportunity or paper quote will appear without sourced data.','<button id="marketRefresh" class="secondary">Try again</button>')}</div>`;
+  const books = [...marketData.books].sort((a,b) => b.estimatedEdgeBps - a.estimatedEdgeBps);
+  const book = books.find(item => item.symbol === selectedMarket) || books[0];
+  const age = Math.max(0,Math.floor((Date.now() - marketData.sampledAt)/1000));
+  const fresh = !marketData.stale && age <= 45;
+  const metrics = paper?.symbol === book.symbol ? paperMetrics(paper,book) : null;
+  const candidates = books.filter(item => item.status === 'candidate').length;
+  const quoteActive = fresh && paper?.quote && Date.now() <= paper.quote.expiresAt;
+  const status = !fresh ? 'DATA PAUSED' : paper?.running ? quoteActive ? 'PAPER QUOTING' : 'WATCHING' : 'PAPER BOT OFF';
+  const a = marketData.assumptions;
+  return `<div class="radar-hero panel"><div><span class="tile-label">AP QUANT / LIQUIDITY INTELLIGENCE</span><h2>Price the gap.<br><em>Prove the edge.</em></h2><p>Live order-book observations feed a transparent, local market-making simulation. Opportunity means a modeled quoting candidate, not a predicted return.</p></div><div class="radar-hero-meta"><span class="radar-live ${fresh ? '' : 'is-stale'}"><i></i>${fresh ? 'PUBLIC BOOKS LIVE' : 'MARKET DATA STALE'}</span><small>Kraken L2 · sampled ${new Date(marketData.sampledAt).toLocaleTimeString()} · ${age}s ago</small><button id="marketRefresh" class="radar-refresh" type="button">Refresh ↗</button></div></div>
+    <div class="kpi-strip radar-kpis">${kpi('MARKETS SCANNED',String(books.length),'CAD spot pairs')}${kpi('QUOTE CANDIDATES',String(candidates),'Positive modeled edge')}${kpi('PAPER VS HOLD',metrics ? cad(metrics.versusHoldCad) : '—','Local session · after modeled costs',metrics ? tone(metrics.versusHoldCad) : '')}${kpi('PAPER CROSSINGS',metrics ? String(metrics.fills) : '—','Hypothetical fills only')}</div>
+    ${marketError ? `<div class="radar-alert">${esc(marketError)} Paper quoting is paused until fresh data returns.</div>` : marketData.unavailable.length ? `<div class="radar-alert">Feed unavailable for ${esc(marketData.unavailable.join(', '))}; those pairs are excluded.</div>` : ''}
+    <div class="section-title radar-section"><h2>Opportunity radar</h2><span>RANKED BY MODELED NET QUOTE EDGE</span></div>
+    <div class="scenario-bar"><div><span class="tile-label">COST SCENARIO</span><p>Test the maker fee paid on each side. Changing it resets local paper sessions.</p></div><label for="feeScenario">Maker fee / fill<select id="feeScenario"><option value="2" ${feeScenario===2?'selected':''}>2 bps · low-fee case</option><option value="10" ${feeScenario===10?'selected':''}>10 bps · base case</option><option value="25" ${feeScenario===25?'selected':''}>25 bps · high-cost case</option></select></label></div>
+    <div class="radar-market-grid">${books.map(item => `<button class="radar-market-card ${item.symbol===book.symbol?'selected':''}" type="button" data-market="${esc(item.symbol)}"><span class="market-card-top"><b>${esc(item.symbol)}</b><small class="market-status ${esc(item.status)}">${item.status==='candidate'?'QUOTE CANDIDATE':item.status==='thin'?'THIN BOOK':'MONITOR'}</small></span><strong class="market-card-edge ${item.estimatedEdgeBps>0?'positive':''}">${bps(item.estimatedEdgeBps)}</strong><span class="market-card-caption">Modeled edge after costs and buffer</span><span class="market-card-stats"><span>MARKET SPREAD <b>${bps(item.spreadBps)}</b></span><span>BREAK-EVEN FEE / FILL <b>${bps(item.breakEvenFeeBps)}</b></span><span>LOWER SIDE DEPTH <b>${cad(Math.min(item.bidDepthCad,item.askDepthCad))}</b></span></span><span class="market-card-link">Inspect book →</span></button>`).join('')}</div>
+    <div class="radar-workspace"><section class="panel maker-panel"><div class="maker-heading"><div><span class="tile-label">PAPER MARKET MAKER / ${esc(book.symbol)}</span><h2>Two-sided quote engine</h2></div><span class="maker-state ${quoteActive?'active':''}">${status}</span></div>
+      <p class="small">The bot improves the observed bid and ask by 20% of the public spread on each side. It quotes only when estimated edge is positive and book depth clears the minimum.</p>
+      <div class="maker-quote-grid"><div><span>PAPER BID · BOT BUYS</span><strong>${quoteActive && paper.quote.bid != null ? priceCad(paper.quote.bid) : '—'}</strong><small>Market bid ${priceCad(book.bestBid)}</small></div><div><span>PAPER ASK · BOT SELLS</span><strong>${quoteActive && paper.quote.ask != null ? priceCad(paper.quote.ask) : '—'}</strong><small>Market ask ${priceCad(book.bestAsk)}</small></div></div>
+      <div class="maker-actions"><button id="paperToggle" class="primary" type="button" ${fresh?'':'disabled'}>${paper?.running?'Pause paper maker':'Start paper maker'} <span>↗</span></button><button id="paperReset" class="muted-button" type="button" ${paper?'':'disabled'}>Reset session</button></div>
+      <div class="maker-reason">${!fresh?'Public data is stale. Quoting is suspended.':book.status==='thin'?'Book depth is below the paper quote minimum.':book.status==='watch'?'The modeled edge does not clear fees and risk buffer.':paper?.running?'Paper bids and asks are monitored against later snapshots.':'This market clears the modeled quote filter. Start the paper session to monitor it.'}</div>
+      <div class="maker-metrics">${metric('Quoted spread',bps(book.quotedSpreadBps))}${metric('Modeled net edge',bps(book.estimatedEdgeBps))}${metric('Break-even fee / fill',bps(book.breakEvenFeeBps))}${metric('Selected fee / fill',bps(a.feeBpsPerFill))}${metric('Bid depth · 5 levels',cad(book.bidDepthCad))}${metric('Ask depth · 5 levels',cad(book.askDepthCad))}${metric('Book imbalance',pct(book.imbalance))}${metric('Paper inventory',metrics ? pct(metrics.inventoryPct) : '—')}</div>
+    </section><section class="panel book-panel"><div class="maker-heading"><div><span class="tile-label">KRAKEN PUBLIC LEVEL 2</span><h2>Order-book depth</h2></div><span class="subtle">${esc(book.symbol)}</span></div><div class="book-head"><span>BID SIZE / CAD</span><span>PRICE / CAD</span><span>ASK SIZE / CAD</span></div>${Array.from({length:5},(_,i)=>`<div class="book-row"><span class="positive">${cad(book.bids[i]?.price*book.bids[i]?.size)}</span><b>${priceNumber(book.bids[i]?.price)} <i>↔</i> ${priceNumber(book.asks[i]?.price)}</b><span class="negative">${cad(book.asks[i]?.price*book.asks[i]?.size)}</span></div>`).join('')}<div class="book-foot">Aggregated public levels · snapshots are sampled, not a tick-by-tick feed.</div></section></div>
+    <div class="radar-workspace lower-grid"><section class="panel paper-results"><div class="maker-heading"><div><span class="tile-label">LOCAL PAPER SESSION</span><h2>Evidence after costs</h2></div><span class="subtle">NOT VERIFIED TRADING</span></div><div class="paper-results-grid"><div><span>PAPER NAV</span><strong>${metrics?cad(metrics.navCad):'—'}</strong></div><div><span>VS PASSIVE INVENTORY</span><strong class="${metrics?tone(metrics.versusHoldCad):''}">${metrics?cad(metrics.versusHoldCad):'—'}</strong></div><div><span>MODELED FEES + HEDGE</span><strong>${metrics?cad(metrics.estimatedCostsCad):'—'}</strong></div></div><p class="small">The session starts with C$5,000 cash and C$5,000 of the selected asset. “Versus passive” compares with simply holding that initial inventory.</p></section><section class="panel paper-fills"><div class="maker-heading"><div><span class="tile-label">HYPOTHETICAL CROSSINGS</span><h2>Paper fill log</h2></div><span class="subtle">LAST 50</span></div>${paper?.fills.length?`<div class="table-wrap"><table><thead><tr><th>TIME</th><th>SIDE</th><th class="right">PRICE</th><th class="right">EST. COST</th></tr></thead><tbody>${paper.fills.map(fill=>`<tr><td class="mono muted">${new Date(fill.sampledAt).toLocaleTimeString()}</td><td class="side ${fill.side==='BUY'?'buy':'sell'}">${fill.side}</td><td class="right mono">${priceCad(fill.price)}</td><td class="right mono">${cad(fill.estimatedCostCad)}</td></tr>`).join('')}</tbody></table></div>`:empty('No paper crossings yet','A hypothetical fill is recorded only if a later public book crosses a paper quote before its expiry.')}</section></div>
+    <div class="radar-method">MODEL · C$${a.quoteCad} quote size · ${a.feeBpsPerFill} bps fee per fill · ${a.hedgeBpsRoundTrip} bps round-trip hedge allowance · ${a.riskBufferBps} bps risk buffer · C$${a.minimumDepthCad} minimum book depth. A negative break-even fee means the modeled edge fails even at zero maker fees. These are research assumptions, not your exchange fee tier. Public snapshots cannot establish queue position or actual fills. No orders are sent.</div>`;
+}
+
+const pages = {radar:['Liquidity radar','Live public books and a local paper quoting model.',radar],overview:['ETF overview','A clear view of your research workspace and demo connection.',overview],research:['Quant research','Factor logic and ETF universe.',research],backtests:['Backtesting','Reproducible simulations with explicit assumptions.',backtests],portfolio:['Portfolio','Risk guardrails and demo connection.',portfolio],activity:['Trading activity','Transparent simulation history and execution status.',activity],lab:['Strategy lab','Track assumptions and validation work.',lab]};
+function startMarketPolling() {
+  clearInterval(marketTimer);
+  refreshMarket();
+  marketTimer = setInterval(() => { if (!document.hidden) refreshMarket(); }, 15_000);
+}
+async function refreshMarket() {
+  if (!me?.user || marketLoading) return;
+  marketLoading = true;
+  try {
+    const snapshot = await api('/api/market/snapshot');
+    rawMarketData = snapshot; marketData = withFeeScenario(snapshot,feeScenario); marketError = '';
+    if (!selectedMarket || !marketData.books.some(book => book.symbol === selectedMarket)) {
+      selectedMarket = [...marketData.books].sort((a,b)=>b.estimatedEdgeBps-a.estimatedEdgeBps)[0]?.symbol;
+    }
+    for (const book of marketData.books) {
+      if (paperSessions[book.symbol]) paperSessions[book.symbol] = advancePaper(paperSessions[book.symbol],book,marketData.assumptions);
+    }
+    paper = paperSessions[selectedMarket] || null;
+  } catch (error) {
+    marketError = error.message;
+    if (marketData) marketData = {...marketData, stale:true};
+  } finally {
+    marketLoading = false;
+    if (page === 'radar' && me?.user) render();
+  }
+}
 function render() {
   const [title,intro,view] = pages[page];
   $('crumb').textContent=title.toUpperCase();$('pageTitle').textContent=title;$('pageIntro').textContent=intro;
@@ -166,6 +235,24 @@ function render() {
   $('disconnectDemo')?.addEventListener('click', disconnectDemo);
   $('uploadReport')?.addEventListener('click',()=>$('reportFile').click());
   $('reportFile')?.addEventListener('change', uploadReport);
+  $('marketRefresh')?.addEventListener('click', refreshMarket);
+  $('feeScenario')?.addEventListener('change',event=>{
+    feeScenario=Number(event.target.value); paperSessions={}; paper=null;
+    if (rawMarketData) marketData={...withFeeScenario(rawMarketData,feeScenario),stale:marketData?.stale||rawMarketData.stale};
+    render();
+  });
+  document.querySelectorAll('[data-market]').forEach(button=>button.addEventListener('click',()=>{
+    selectedMarket=button.dataset.market; paper=paperSessions[selectedMarket]||null; render();
+  }));
+  $('paperToggle')?.addEventListener('click',()=>{
+    const book=marketData?.books.find(item=>item.symbol===selectedMarket);
+    if (!book || marketData.stale || Date.now()-marketData.sampledAt>45_000) return;
+    paper=paperSessions[selectedMarket]||newPaperSession(book);
+    paper={...paper,running:!paper.running};
+    paper=advancePaper(paper,book,marketData.assumptions);
+    paperSessions[selectedMarket]=paper; render();
+  });
+  $('paperReset')?.addEventListener('click',()=>{delete paperSessions[selectedMarket];paper=null;render();});
   document.querySelectorAll('[data-go]').forEach(button=>button.addEventListener('click',()=>{page=button.dataset.go;render();}));
 }
 async function reload() {
@@ -184,7 +271,7 @@ async function uploadReport(event) {
   try{if(file.size>240000)throw new Error('Report is too large.');const value=JSON.parse(await file.text());await api('/api/research/upload','POST',value);await reload();}
   catch(error){$('uploadError').textContent=error.message;}
 }
-$('authSwitch').addEventListener('click',()=>{signup=!signup;$('authTitle').textContent=signup?'Create your account':'Sign in to your trading desk';$('authIntro').textContent=signup?'Build a private workspace for ETF research and demo account inspection.':'Open your research workspace and explore the data behind each decision.';$('authSubmit').firstChild.textContent=signup?'Create account ':'Sign in ';$('authSwitchText').textContent=signup?'Already have an account?':'New to AP Quant?';$('authSwitch').textContent=signup?'Sign in':'Create an account';$('authPassword').autocomplete=signup?'new-password':'current-password';$('authMessage').textContent='';});
+$('authSwitch').addEventListener('click',()=>{signup=!signup;$('authTitle').textContent=signup?'Create your account':'Sign in to your trading desk';$('authIntro').textContent=signup?'Build a private workspace for market-making research and ETF backtesting.':'Open your research workspace and explore the data behind each decision.';$('authSubmit').firstChild.textContent=signup?'Create account ':'Sign in ';$('authSwitchText').textContent=signup?'Already have an account?':'New to AP Quant?';$('authSwitch').textContent=signup?'Sign in':'Create an account';$('authPassword').autocomplete=signup?'new-password':'current-password';$('authMessage').textContent='';});
 $('authForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget,button=$('authSubmit');button.disabled=true;$('authMessage').textContent='';try{await api(signup?'/api/signup':'/api/login','POST',Object.fromEntries(new FormData(form)));form.reset();await reload();}catch(error){$('authMessage').textContent=error.message;}finally{button.disabled=false;}});
 $('logout').addEventListener('click',async()=>{await api('/api/logout','POST');await reload();});
 document.querySelectorAll('#nav button').forEach(button=>button.addEventListener('click',()=>{page=button.dataset.page;render();}));

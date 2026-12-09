@@ -1,5 +1,6 @@
 import {now, passwordHash, verifyPassword, sha, random, encrypt, readCookie, sessionCookie, requireSameOrigin} from './security.mjs';
 import {connectDemo} from './tradelocker.mjs';
+import {marketSnapshot} from './market.mjs';
 
 const reply = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
   status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
@@ -65,6 +66,11 @@ async function route(request, env) {
     const user = await requiredUser(request, env);
     const latest = await one(env, 'SELECT id,created_at,report_json FROM research_runs WHERE user_id=? ORDER BY created_at DESC LIMIT 1', user.id);
     return reply({run: latest ? {id: latest.id, created_at: latest.created_at, report: JSON.parse(latest.report_json)} : null});
+  }
+  if (method === 'GET' && path === '/api/market/snapshot') {
+    await requiredUser(request, env);
+    try { return reply(await marketSnapshot()); }
+    catch { return reply({error: 'Public order books are temporarily unavailable.'}, 503); }
   }
   if (method !== 'POST') fail(404, 'Endpoint not found.');
   requireSameOrigin(request);

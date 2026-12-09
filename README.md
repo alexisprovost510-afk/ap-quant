@@ -2,7 +2,7 @@
 
 **Systematic Intelligence. Disciplined Execution.**
 
-AP Quant is a reproducible ETF rotation research platform and a separate sign-in web app. It ranks liquid US market, sector, and Treasury ETFs; simulates delayed execution with costs; applies explicit portfolio risk rules; and can connect to a **TradeLocker demo** account for read-only account inspection. Live-money trading is out of scope and disabled in code.
+AP Quant is a sign-in market research desk with a live crypto liquidity radar, a local paper market maker, and a reproducible ETF rotation research platform. The radar reads public CAD spot order books and scores modeled two-sided quotes after assumed costs. The ETF engine ranks liquid US market, sector, and Treasury ETFs; simulates delayed execution; and applies explicit portfolio risk rules. A **TradeLocker demo** account can be connected for read-only account inspection. Live-money trading is out of scope and disabled in code.
 
 The project is under active development. Historical numbers below are labeled as research simulations, never live or guaranteed results. Backtests require downloaded or user-supplied historical data. Demo-broker P&L, if connected, is simulated, not realized investor performance.
 
@@ -16,13 +16,17 @@ flowchart LR
   Risk --> Backtest[Delayed-execution backtest]
   Backtest --> Report[Research report + dashboard]
   User[Signed-in user] --> Web[AP Quant web app]
+  PublicBook[Kraken public CAD order books] --> Radar[Liquidity radar]
+  Radar --> PaperMaker[Local paper market maker]
+  Radar --> Web
+  PaperMaker --> Web
   Web --> Demo[TradeLocker demo read-only connection]
   Web --> Report
 ```
 
 The Python research engine is in `src/ap_quant`. The Cloudflare Worker web app is in `worker/` and `web/`, with D1 for account-owned records. `dashboard/` contains an optional Streamlit research viewer. Broker credentials and tokens never belong in Git or research artifacts.
 
-The signed-in web app uses a financial research desk layout with the equity curve, benchmark gap, risk controls, factor ranking and simulated trade ledger visible together. Its visual references and data-labeling choices are documented in [docs/interface.md](docs/interface.md).
+The signed-in web app opens on the liquidity radar, with ETF research in the remaining desk pages. The market-making hypothesis, model math, assumptions and validation gates are documented in [docs/liquidity-thesis.md](docs/liquidity-thesis.md). The ETF interface choices are documented in [docs/interface.md](docs/interface.md).
 
 ## Strategy and assumptions
 
@@ -42,6 +46,8 @@ Fixed ETF membership avoids historical index-constituent look-ahead in the initi
 
 The [hosted AP Quant app](https://ap-quant.apclipstudio.workers.dev) runs on a separate Cloudflare Worker and D1 database. Account signup, sign-in, and research report import were checked on the deployed app. See `docs/deployment.md`. A real TradeLocker demo login and independent audit of the ten-year simulation are still pending.
 
+The live CAD order-book feed, opportunity radar, cost scenarios and start/pause paper quoting controls were checked on the hosted app. A temporary synthetic QA account was removed after testing. No paper crossing is described as an exchange fill.
+
 ## Initial research result
 
 The first cost-adjusted simulation used Yahoo adjusted daily bars for all 14 ETFs. The evaluated period was **2016-12-01 to 2026-12-08** after indicator warm-up. Strategy CAGR was **4.75%** versus **14.49%** for SPY buy-and-hold; maximum drawdown was **−18.01%** versus **−33.72%**. These are locally generated research results, not independently audited returns. The strategy underperformed every listed benchmark. See [the full study](docs/initial-research.md) for the exact data checksum, assumptions, holdout diagnostic, uncertainty interval and limitations.
@@ -57,6 +63,7 @@ The CLI creates a data manifest, backtest series, trades, benchmark comparisons,
 - [x] Factor, portfolio, risk, and backtest engine
 - [ ] Statistical validation and experiment archive
 - [x] Sign-in web app deployed with a separate D1 database
+- [x] Live public order-book radar and local paper market maker deployed
 - [x] TradeLocker demo account-list connector implemented and locally tested (real demo login pending)
 - [x] Public GitHub release
 - [ ] External data validation and independent strategy audit

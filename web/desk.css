@@ -56,7 +56,8 @@ body{background:var(--bg);color:var(--text)}.ambient{display:none}.mono,.chart-a
 .auth-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transition:opacity 1.1s ease}
 .auth-scene.is-current{opacity:1}
 body.auth-view .topbar{background:#0b1216b8;border-color:#d2be9a33;backdrop-filter:blur(12px)}
-.brand-mark{display:block;width:39px;height:39px;flex:none;filter:drop-shadow(0 2px 8px #0009)}
+.brand-mark-frame{position:relative;display:block;flex:none;width:50px;height:50px;overflow:hidden}
+.brand-mark{position:absolute;left:-17px;top:-17px;display:block;width:84px;height:84px;max-width:none;mix-blend-mode:screen}
 .brand small{color:#bda778}
 body.auth-view .auth-wrap{position:relative;z-index:1;max-width:1500px;min-height:calc(100svh - 62px);grid-template-columns:minmax(0,1.16fr) minmax(390px,.76fr);gap:clamp(38px,6vw,110px);align-content:center;align-items:center;padding:62px clamp(24px,4vw,58px) 88px}
 body.auth-view .hero-copy{max-width:680px}

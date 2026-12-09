@@ -3,6 +3,33 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp
 const pct = value => typeof value === 'number' && Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : '—';
 const money = value => typeof value === 'number' && Number.isFinite(value) ? new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(value) : '—';
 let me = null, report = null, page = 'overview', signup = false;
+const authScenes = [...document.querySelectorAll('.auth-scene')];
+const authDots = [...document.querySelectorAll('.auth-dot')];
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let sceneIndex = 0, scenePaused = reducedMotion.matches, sceneTimer;
+
+function scheduleScene() {
+  clearTimeout(sceneTimer);
+  if (scenePaused || document.hidden || $('authScreen').classList.contains('hidden')) return;
+  sceneTimer = setTimeout(() => showScene((sceneIndex + 1) % authScenes.length), 5000);
+}
+function showScene(next) {
+  sceneIndex = next;
+  authScenes.forEach((scene, index) => scene.classList.toggle('is-current', index === next));
+  authDots.forEach((dot, index) => dot.setAttribute('aria-pressed', String(index === next)));
+  scheduleScene();
+}
+function updateSceneMotion() {
+  const label = scenePaused ? 'Play background images' : 'Pause background images';
+  $('authMotion').textContent = scenePaused ? 'Play' : 'Pause';
+  $('authMotion').setAttribute('aria-label', label);
+  $('authMotion').setAttribute('aria-pressed', String(scenePaused));
+}
+authDots.forEach((dot, index) => dot.addEventListener('click', () => showScene(index)));
+$('authMotion').addEventListener('click', () => { scenePaused = !scenePaused; updateSceneMotion(); scheduleScene(); });
+document.addEventListener('visibilitychange', scheduleScene);
+reducedMotion.addEventListener('change', event => { scenePaused = event.matches; updateSceneMotion(); scheduleScene(); });
+updateSceneMotion();
 
 async function api(path, method = 'GET', data) {
   const response = await fetch(path, {method, credentials:'same-origin', headers: method === 'POST'
@@ -14,10 +41,12 @@ async function api(path, method = 'GET', data) {
 
 function showAuth() {
   $('authScreen').classList.remove('hidden'); $('terminal').classList.add('hidden');
+  $('authBackdrop').classList.remove('hidden'); document.body.classList.add('auth-view'); scheduleScene();
   $('userBadge').classList.add('hidden'); $('logout').classList.add('hidden');
 }
 function showTerminal() {
   $('authScreen').classList.add('hidden'); $('terminal').classList.remove('hidden');
+  $('authBackdrop').classList.add('hidden'); document.body.classList.remove('auth-view'); clearTimeout(sceneTimer);
   $('userBadge').textContent = me.user.email; $('userBadge').classList.remove('hidden'); $('logout').classList.remove('hidden');
   render();
 }

@@ -49,3 +49,34 @@ body{background:var(--bg);color:var(--text)}.ambient{display:none}.mono,.chart-a
 @media(max-width:900px){.auth-wrap{grid-template-columns:1fr;max-width:780px;gap:22px;padding:24px}.hero-stage{min-height:410px}.hero-stage-copy h1{font-size:54px}.story-grid{grid-template-columns:minmax(180px,.7fr) minmax(0,1.3fr)}.auth-card{max-width:none}}
 @media(max-width:650px){.auth-wrap{padding:14px 14px 30px;gap:16px}.hero-stage{min-height:315px}.hero-top{padding:14px 17px;font-size:8px}.hero-stage-copy{padding:45px 18px 22px}.hero-stage-copy h1{font-size:clamp(35px,9vw,47px);margin:13px 0}.hero-stage-copy p{font-size:12px;line-height:1.5}.story-grid{display:none}.hero-footer{font-size:8px;margin-top:10px}.auth-card{padding:25px}.auth-card h2{font-size:27px;margin-top:13px}.auth-card p{margin-bottom:20px}}
 @media(max-width:420px){.hero-top span:last-child{display:none}.hero-stage{min-height:300px}.hero-stage-copy h1{font-size:35px}}
+
+/* The sign-in backdrop rotates through real-looking market research scenes. */
+.auth-backdrop{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#0a1013;isolation:isolate}
+.auth-backdrop::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#070c10ed 0%,#070c10d6 28%,#070c1073 58%,#070c10a8 100%),linear-gradient(0deg,#070c10ce,transparent 30%,transparent 75%,#070c1070)}
+.auth-scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transition:opacity 1.1s ease}
+.auth-scene.is-current{opacity:1}
+body.auth-view .topbar{background:#0b1216b8;border-color:#d2be9a33;backdrop-filter:blur(12px)}
+.brand-mark{display:block;width:39px;height:39px;flex:none;filter:drop-shadow(0 2px 8px #0009)}
+.brand small{color:#bda778}
+body.auth-view .auth-wrap{position:relative;z-index:1;max-width:1500px;min-height:calc(100svh - 62px);grid-template-columns:minmax(0,1.16fr) minmax(390px,.76fr);gap:clamp(38px,6vw,110px);align-content:center;align-items:center;padding:62px clamp(24px,4vw,58px) 88px}
+body.auth-view .hero-copy{max-width:680px}
+body.auth-view .hero-copy .eyebrow{color:#d9bc83;text-shadow:0 2px 12px #05090b}
+body.auth-view .hero-copy h1{font-size:clamp(51px,5.4vw,80px);line-height:1.04;margin:20px 0 22px;color:#f0f4f1;text-shadow:0 4px 28px #02080bf0}
+body.auth-view .hero-copy h1 em{color:#a7e9c0}
+body.auth-view .hero-copy p{max-width:575px;font-size:16px;line-height:1.65;color:#e3ece9;text-shadow:0 2px 14px #02080b}
+body.auth-view .auth-spec{max-width:600px;margin-top:33px;min-height:0;background:#0b1519c9;border-color:#b9c3b33b;backdrop-filter:blur(14px)}
+body.auth-view .auth-spec>div{padding:13px 15px}
+body.auth-view .auth-spec strong{color:#e5ece7}
+body.auth-view .auth-spec small{color:#a0b5ad}
+body.auth-view .hero-footer{margin-top:20px;color:#b3c5b8;text-shadow:0 2px 10px #02080b}
+body.auth-view .auth-card{background:#111a20e8;border-color:#c6a66c73;backdrop-filter:blur(20px);box-shadow:0 28px 85px #000b}
+.auth-carousel{position:absolute;right:clamp(24px,4vw,58px);bottom:24px;display:flex;align-items:center;gap:2px;padding:5px 7px;border:1px solid #c6af8066;border-radius:24px;background:#0b1318d9;backdrop-filter:blur(14px)}
+.auth-dot,.auth-motion{display:grid;place-items:center;min-width:32px;height:31px;padding:0;border:0;border-radius:18px;background:transparent;color:#e9e1d1;cursor:pointer}
+.auth-dot span{display:block;width:7px;height:7px;border-radius:10px;background:#a9afa7;transition:width .2s,background .2s}
+.auth-dot[aria-pressed="true"] span{width:18px;background:#dbbe80}
+.auth-motion{padding:0 11px;width:auto;font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.04em}
+.auth-dot:hover,.auth-motion:hover{background:#ffffff20}
+.auth-dot:focus-visible,.auth-motion:focus-visible{outline:2px solid #e6c887;outline-offset:2px}
+@media(max-width:900px){body.auth-view .auth-wrap{max-width:730px;grid-template-columns:1fr;gap:26px;align-content:start;padding:65px 28px 26px}body.auth-view .hero-copy h1{font-size:clamp(50px,7vw,66px)}body.auth-view .auth-card{max-width:520px}.auth-carousel{position:relative;right:auto;bottom:auto;grid-column:1;justify-self:end}}
+@media(max-width:650px){.auth-backdrop::after{background:linear-gradient(0deg,#080e11ed 0%,#080e11cb 42%,#080e1166 100%),linear-gradient(90deg,#080e11aa,transparent 75%)}.auth-scene{object-position:62% center}body.auth-view .auth-wrap{padding:42px 18px 24px;gap:18px}body.auth-view .hero-copy h1{font-size:clamp(43px,10vw,59px);margin:13px 0}body.auth-view .hero-copy p{font-size:13px;line-height:1.55}body.auth-view .auth-spec{display:none}body.auth-view .hero-footer{font-size:8px;margin-top:17px}body.auth-view .auth-card{padding:23px}.auth-carousel{margin-top:2px}}
+@media(prefers-reduced-motion:reduce){.auth-scene,.auth-dot span{transition:none}}

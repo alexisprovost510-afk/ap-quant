@@ -1,6 +1,7 @@
 import {now, passwordHash, verifyPassword, sha, random, encrypt, readCookie, sessionCookie, requireSameOrigin} from './security.mjs';
 import {connectDemo} from './tradelocker.mjs';
 import {marketSnapshot} from './market.mjs';
+import {paperStudy, runPaperTick} from './paper.mjs';
 
 const reply = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
   status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store',
@@ -71,6 +72,16 @@ async function route(request, env) {
     await requiredUser(request, env);
     try { return reply(await marketSnapshot()); }
     catch { return reply({error: 'Public order books are temporarily unavailable.'}, 503); }
+  }
+  if (method === 'GET' && path === '/api/paper/study') {
+    await requiredUser(request, env);
+    try {
+      return reply(await paperStudy(env, url.searchParams.get('symbol'),
+        Number(url.searchParams.get('fee')), Number(url.searchParams.get('hours') || 24)));
+    } catch (error) {
+      if (/^Unsupported /.test(error.message)) fail(400, error.message);
+      throw error;
+    }
   }
   if (method !== 'POST') fail(404, 'Endpoint not found.');
   requireSameOrigin(request);
@@ -150,5 +161,9 @@ export default {
       if (!error.status || error.status >= 500) console.error('AP Quant request failed:', error.message);
       return reply({error: error.status && error.status < 500 ? error.message : 'Service temporarily unavailable.'}, error.status || 500);
     }
+  },
+  async scheduled(_controller, env) {
+    try { await runPaperTick(env); }
+    catch (error) { console.error('AP Quant paper tick failed:', error); throw error; }
   },
 };

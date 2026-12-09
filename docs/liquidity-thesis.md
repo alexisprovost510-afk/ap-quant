@@ -16,6 +16,10 @@ Current base assumptions: C$100 quote size, 10 bps fee per fill, 5 bps round-tri
 
 The local paper session begins with C$5,000 cash and C$5,000 of the selected asset. A hypothetical fill is recorded only if a later sampled book crosses the still-valid paper bid or ask. The session deducts the modeled fee and half the hedge allowance on each crossing. The display compares marked-to-market paper NAV against passively holding the same starting inventory. It is not realized trading performance: snapshots cannot establish queue priority, actual executions, intervening market moves, or hedging fills. The session stays in the browser and is not an audited track record.
 
+A separate Cloudflare scheduled job runs this paper model about once per minute, even when nobody has the page open. It saves each available pair's public book, then advances three fee scenarios (2, 10 and 25 bps per fill). It keeps one snapshot per pair per minute and retains up to 30 days. The forward result is cumulative from the first observation. A 24-hour or 7-day replay starts fresh at the first saved book within that window and applies the same quote and cost rules. Forward and replay can therefore differ. The server model allows a quote to remain valid for up to 90 seconds so the next minute's snapshot can test it. This does not imply that the quote would have remained in the exchange book or received a fill between samples.
+
+The replay only covers data captured after the scheduled job starts. One-minute snapshots miss trades, cancellations and queue changes between observations. Both the forward run and replay are exploratory paper evidence, not exchange performance or independently verified backtesting.
+
 If data is stale or unavailable, quotes disappear. No exchange or broker order is submitted.
 
 ## Validation before any real trading

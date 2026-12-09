@@ -69,7 +69,15 @@
 .paper-results p{margin-bottom:0}
 .paper-fills .table-wrap,.paper-fills .empty{margin-top:15px}
 .paper-fills .empty{min-height:125px}
+.paper-study-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.paper-study-panel{min-width:0;padding:21px}
+.paper-study-panel>.small{line-height:1.6;margin:16px 0 0}
+.paper-study-panel .paper-results-grid{margin:17px 0 10px}
+.paper-study-panel .maker-metrics{margin-top:14px}
+.paper-study-chart{display:block;width:100%;height:auto;max-height:150px;color:#9bd6ab;background:linear-gradient(180deg,#1a2b25,#142027);border:1px solid #334a42;margin:14px 0}
+.paper-window{display:grid;gap:5px;font:9px 'IBM Plex Mono',monospace;color:#93a8a7}
+.paper-window select{border:1px solid #597260;background:#1a2b23;color:#dcebdc;padding:7px 8px;font:10px 'IBM Plex Mono',monospace}
 .radar-method{font:9px/1.7 'IBM Plex Mono',monospace;color:#789099;border:1px solid #2c3c43;background:#111a20;padding:12px 15px;margin-top:14px}
-@media(max-width:1250px){.radar-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-workspace{grid-template-columns:1fr}.radar-market-card{min-height:172px}}
-@media(max-width:700px){.radar-hero{display:block;padding:23px;min-height:0}.radar-hero h2{font-size:40px}.radar-hero-meta{align-items:flex-start;margin-top:22px}.scenario-bar{display:block}.scenario-bar label{margin-top:12px}.scenario-bar select{width:100%;min-width:0}.radar-market-grid{grid-template-columns:1fr}.radar-market-card{min-height:150px}.market-card-edge{margin-top:12px}.maker-panel,.book-panel,.paper-results,.paper-fills{padding:16px}.maker-quote-grid strong{font-size:19px}.paper-results-grid{grid-template-columns:1fr}.maker-metrics{grid-template-columns:1fr}.book-row{font-size:8px}.book-head{font-size:7px}.sidebar nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
+@media(max-width:1250px){.radar-market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-workspace,.paper-study-grid{grid-template-columns:1fr}.radar-market-card{min-height:172px}}
+@media(max-width:700px){.radar-hero{display:block;padding:23px;min-height:0}.radar-hero h2{font-size:40px}.radar-hero-meta{align-items:flex-start;margin-top:22px}.scenario-bar{display:block}.scenario-bar label{margin-top:12px}.scenario-bar select{width:100%;min-width:0}.radar-market-grid{grid-template-columns:1fr}.radar-market-card{min-height:150px}.market-card-edge{margin-top:12px}.maker-panel,.book-panel,.paper-results,.paper-fills,.paper-study-panel{padding:16px}.maker-quote-grid strong{font-size:19px}.paper-results-grid{grid-template-columns:1fr}.maker-metrics{grid-template-columns:1fr}.book-row{font-size:8px}.book-head{font-size:7px}.sidebar nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}}
 @media(max-width:420px){.maker-heading{display:block}.maker-state{display:inline-block;margin-top:12px}.maker-actions{flex-wrap:wrap}.maker-actions .primary{flex:1}.book-row b i{display:none}}

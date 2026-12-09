@@ -4,7 +4,7 @@
 
 AP Quant is a sign-in market research desk with a live crypto liquidity radar, a local paper market maker, and a reproducible ETF rotation research platform. The radar reads public CAD spot order books and scores modeled two-sided quotes after assumed costs. The ETF engine ranks liquid US market, sector, and Treasury ETFs; simulates delayed execution; and applies explicit portfolio risk rules. A **TradeLocker demo** account can be connected for read-only account inspection. Live-money trading is out of scope and disabled in code.
 
-The project is under active development. Historical numbers below are labeled as research simulations, never live or guaranteed results. Backtests require downloaded or user-supplied historical data. Demo-broker P&L, if connected, is simulated, not realized investor performance.
+The project is under active development. Historical numbers below are labeled as research simulations, never live or guaranteed results. Backtests require downloaded or user-supplied historical data. Demo-broker P&L, if connected, is simulated, not realized investor performance. A scheduled paper run collects public order books about once per minute and replays saved snapshots; no real orders are placed.
 
 ## Architecture
 
@@ -18,6 +18,9 @@ flowchart LR
   User[Signed-in user] --> Web[AP Quant web app]
   PublicBook[Kraken public CAD order books] --> Radar[Liquidity radar]
   Radar --> PaperMaker[Local paper market maker]
+  PublicBook --> Scheduled[One-minute server paper run]
+  Scheduled --> Saved[Saved snapshots and replay]
+  Saved --> Web
   Radar --> Web
   PaperMaker --> Web
   Web --> Demo[TradeLocker demo read-only connection]
@@ -48,6 +51,8 @@ The [hosted AP Quant app](https://ap-quant.apclipstudio.workers.dev) runs on a s
 
 The live CAD order-book feed, opportunity radar, cost scenarios and start/pause paper quoting controls were checked on the hosted app. A temporary synthetic QA account was removed after testing. No paper crossing is described as an exchange fill.
 
+The Cloudflare Worker runs a scheduled paper observation each minute for four CAD pairs and three modeled fee scenarios. D1 stores the snapshots for 30 days. The signed-in radar shows the running paper state and can replay the same quoting rules over the last 24 hours or 7 days of captured books. History begins at deployment; it cannot show prior intraday order-book results. One-minute snapshots only support approximate hypothetical crossings, not a fill-level backtest.
+
 ## Initial research result
 
 The first cost-adjusted simulation used Yahoo adjusted daily bars for all 14 ETFs. The evaluated period was **2016-12-01 to 2026-12-08** after indicator warm-up. Strategy CAGR was **4.75%** versus **14.49%** for SPY buy-and-hold; maximum drawdown was **−18.01%** versus **−33.72%**. These are locally generated research results, not independently audited returns. The strategy underperformed every listed benchmark. See [the full study](docs/initial-research.md) for the exact data checksum, assumptions, holdout diagnostic, uncertainty interval and limitations.
@@ -64,6 +69,7 @@ The CLI creates a data manifest, backtest series, trades, benchmark comparisons,
 - [ ] Statistical validation and experiment archive
 - [x] Sign-in web app deployed with a separate D1 database
 - [x] Live public order-book radar and local paper market maker deployed
+- [x] Scheduled forward paper run and saved-book replay
 - [x] TradeLocker demo account-list connector implemented and locally tested (real demo login pending)
 - [x] Public GitHub release
 - [ ] External data validation and independent strategy audit

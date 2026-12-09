@@ -7,6 +7,7 @@ const money = value => typeof value === 'number' && Number.isFinite(value) ? new
 let me = null, report = null, page = 'radar', signup = false;
 let marketData = null, marketError = '', marketLoading = false, selectedMarket = null, paper = null, paperSessions = {}, marketTimer;
 let rawMarketData = null, feeScenario = 10;
+let paperStudyData = null, paperStudyError = '', paperStudyLoading = false, paperStudyKey = '', paperStudyFetchedAt = 0, paperHours = 24;
 const cad = value => typeof value === 'number' && Number.isFinite(value)
   ? new Intl.NumberFormat('en-CA', {style:'currency',currency:'CAD',maximumFractionDigits:2}).format(value) : '—';
 const priceCad = value => typeof value === 'number' && Number.isFinite(value)
@@ -54,6 +55,7 @@ async function api(path, method = 'GET', data) {
 
 function showAuth() {
   clearInterval(marketTimer); marketData = null; rawMarketData = null; marketError = ''; paper = null; paperSessions = {};
+  paperStudyData = null; paperStudyKey = ''; paperStudyFetchedAt = 0;
   $('authScreen').classList.remove('hidden'); $('terminal').classList.add('hidden');
   $('authBackdrop').classList.remove('hidden'); document.body.classList.add('auth-view'); scheduleScene();
   $('userBadge').classList.add('hidden'); $('logout').classList.add('hidden');
@@ -170,6 +172,33 @@ function lab() {return `<div class="desk-banner"><span class="signal-light"></sp
   <div class="desk-bottom"><div class="panel wide-card"><span class="tile-label">CURRENT RUN PARAMETERS</span><h2>Experiment configuration</h2>${report ? `${metric('Rebalance',report.config?.rebalance)}${metric('Top assets',report.config?.strategy?.top_n)}${metric('Commission',`${report.config?.backtest?.commission_bps} bps`)}${metric('Slippage',`${report.config?.backtest?.slippage_bps} bps`)}${metric('Source checksum',report.data?.sha256?.slice(0,16)+'…')}` : empty('No experiment loaded','Import a CLI report to inspect its exact configuration.')}<p class="small">The full parameter set and checksum are stored in the report.</p></div>
   <div class="panel wide-card"><span class="tile-label">VALIDATION STATUS</span><h2>Research controls</h2>${metric('Chronological segment',report?.chronological_last_30_percent ? 'AVAILABLE' : 'PENDING')}${metric('Bootstrap interval',report?.excess_return_uncertainty?.resamples ? `${report.excess_return_uncertainty.resamples} resamples` : 'PENDING')}${metric('Walk-forward tuning','PLANNED')}${metric('Independent data audit','PLANNED')}<div class="notice">A historical result should not be tuned repeatedly to beat a benchmark. Keep failed experiments visible.</div></div></div>`;}
 
+function paperCurve(points) {
+  if (!Array.isArray(points) || points.length < 2) return '<p class="small">The chart appears after two saved observations.</p>';
+  const values = points.map(point => point.versusHoldCad).filter(Number.isFinite);
+  if (values.length !== points.length) return '';
+  const low = Math.min(0,...values), high = Math.max(0,...values), range = Math.max(0.01,high-low);
+  const x = index => 8 + index / (points.length-1) * 604;
+  const y = value => 118 - (value-low)/range*106;
+  const path = points.map((point,index)=>`${x(index).toFixed(1)},${y(point.versusHoldCad).toFixed(1)}`).join(' ');
+  return `<svg class="paper-study-chart" viewBox="0 0 620 132" role="img" aria-label="Replay paper result versus holding the initial inventory in Canadian dollars"><line x1="8" x2="612" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="currentColor" opacity=".28"/><polyline points="${path}" fill="none" stroke="currentColor" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function paperStudyView() {
+  const study = paperStudyData?.symbol === selectedMarket && paperStudyData?.feeBps === feeScenario
+    && paperStudyData?.hours === paperHours ? paperStudyData : null;
+  const forward = study?.forward, replay = study?.replay;
+  const recent = forward?.lastSampledAt && Date.now()-forward.lastSampledAt < 180_000;
+  return `<div class="section-title radar-section"><h2>Live paper evidence</h2><span>SERVER RUN · CONTINUES WHEN THE SITE IS CLOSED</span></div>
+    <div class="paper-study-grid"><section class="panel paper-study-panel"><div class="maker-heading"><div><span class="tile-label">24/7 FORWARD PAPER RUN / ${esc(selectedMarket || '—')}</span><h2>Observed from live books</h2></div><span class="maker-state ${recent?'active':''}">${recent?'SAMPLING EACH MINUTE':'AWAITING FRESH SAMPLE'}</span></div>
+      ${forward ? `<div class="paper-results-grid"><div><span>PAPER NAV</span><strong>${cad(forward.navCad)}</strong></div><div><span>VS PASSIVE INVENTORY</span><strong class="${tone(forward.versusHoldCad)}">${cad(forward.versusHoldCad)}</strong></div><div><span>HYPOTHETICAL CROSSINGS</span><strong>${forward.fills}</strong></div></div>
+        <div class="maker-metrics">${metric('Modeled fees + hedge',cad(forward.estimatedCostsCad))}${metric('Started',new Date(forward.startedAt).toLocaleString())}${metric('Latest snapshot',new Date(forward.lastSampledAt).toLocaleString())}${metric('Maker fee / fill',`${feeScenario} bps`)}</div>`
+        : `<p class="small">${paperStudyLoading?'Loading saved observations…':'The automatic paper run is waiting for its first saved market snapshot.'}</p>`}
+      ${paperStudyError ? `<p class="error">${esc(paperStudyError)}</p>`:''}<p class="small">This model starts with C$5,000 cash and C$5,000 of the asset. It samples public order books about once per minute. No exchange orders are placed.</p></section>
+    <section class="panel paper-study-panel"><div class="maker-heading"><div><span class="tile-label">SAVED ORDER-BOOK REPLAY</span><h2>Backtest the same quote rules</h2></div><label class="paper-window" for="paperHours">Window<select id="paperHours"><option value="24" ${paperHours===24?'selected':''}>24 hours</option><option value="168" ${paperHours===168?'selected':''}>7 days</option></select></label></div>
+      <p class="small">${study ? `${study.observations} of up to ${study.expectedObservations} minute snapshots collected · ${replay ? `${new Date(replay.from).toLocaleString()} – ${new Date(replay.through).toLocaleString()}` : 'waiting for data'}` : paperStudyLoading?'Loading replay…':'Waiting for saved snapshots…'}</p>
+      ${replay ? `${paperCurve(replay.curve)}<div class="maker-metrics">${metric('Replay vs passive',cad(replay.versusHoldCad))}${metric('Paper NAV',cad(replay.navCad))}${metric('Hypothetical crossings',String(replay.fills))}${metric('Modeled costs',cad(replay.estimatedCostsCad))}</div>` : ''}
+      <p class="small">History starts when collection begins. A one-minute book snapshot cannot prove queue position, actual fills, or second-by-second performance. Early results are preliminary.</p></section></div>`;
+}
+
 function radar() {
   if (!marketData) return `<div class="radar-hero panel"><div><span class="tile-label">AP QUANT / MARKET MAKER LAB</span><h2>Price the gap.<br><em>Prove the edge.</em></h2><p>Reading public CAD spot order books to find where a paper market maker could quote after modeled costs.</p></div><span class="radar-live">${marketLoading ? 'CONNECTING TO MARKET DATA' : 'DATA UNAVAILABLE'}</span></div>
     <div class="panel wide-card lower-grid">${empty('Waiting for public order books',marketError || 'The live market feed is loading. No opportunity or paper quote will appear without sourced data.','<button id="marketRefresh" class="secondary">Try again</button>')}</div>`;
@@ -196,6 +225,7 @@ function radar() {
       <div class="maker-metrics">${metric('Quoted spread',bps(book.quotedSpreadBps))}${metric('Modeled net edge',bps(book.estimatedEdgeBps))}${metric('Break-even fee / fill',bps(book.breakEvenFeeBps))}${metric('Selected fee / fill',bps(a.feeBpsPerFill))}${metric('Bid depth · 5 levels',cad(book.bidDepthCad))}${metric('Ask depth · 5 levels',cad(book.askDepthCad))}${metric('Book imbalance',pct(book.imbalance))}${metric('Paper inventory',metrics ? pct(metrics.inventoryPct) : '—')}</div>
     </section><section class="panel book-panel"><div class="maker-heading"><div><span class="tile-label">KRAKEN PUBLIC LEVEL 2</span><h2>Order-book depth</h2></div><span class="subtle">${esc(book.symbol)}</span></div><div class="book-head"><span>BID SIZE / CAD</span><span>PRICE / CAD</span><span>ASK SIZE / CAD</span></div>${Array.from({length:5},(_,i)=>`<div class="book-row"><span class="positive">${cad(book.bids[i]?.price*book.bids[i]?.size)}</span><b>${priceNumber(book.bids[i]?.price)} <i>↔</i> ${priceNumber(book.asks[i]?.price)}</b><span class="negative">${cad(book.asks[i]?.price*book.asks[i]?.size)}</span></div>`).join('')}<div class="book-foot">Aggregated public levels · snapshots are sampled, not a tick-by-tick feed.</div></section></div>
     <div class="radar-workspace lower-grid"><section class="panel paper-results"><div class="maker-heading"><div><span class="tile-label">LOCAL PAPER SESSION</span><h2>Evidence after costs</h2></div><span class="subtle">NOT VERIFIED TRADING</span></div><div class="paper-results-grid"><div><span>PAPER NAV</span><strong>${metrics?cad(metrics.navCad):'—'}</strong></div><div><span>VS PASSIVE INVENTORY</span><strong class="${metrics?tone(metrics.versusHoldCad):''}">${metrics?cad(metrics.versusHoldCad):'—'}</strong></div><div><span>MODELED FEES + HEDGE</span><strong>${metrics?cad(metrics.estimatedCostsCad):'—'}</strong></div></div><p class="small">The session starts with C$5,000 cash and C$5,000 of the selected asset. “Versus passive” compares with simply holding that initial inventory.</p></section><section class="panel paper-fills"><div class="maker-heading"><div><span class="tile-label">HYPOTHETICAL CROSSINGS</span><h2>Paper fill log</h2></div><span class="subtle">LAST 50</span></div>${paper?.fills.length?`<div class="table-wrap"><table><thead><tr><th>TIME</th><th>SIDE</th><th class="right">PRICE</th><th class="right">EST. COST</th></tr></thead><tbody>${paper.fills.map(fill=>`<tr><td class="mono muted">${new Date(fill.sampledAt).toLocaleTimeString()}</td><td class="side ${fill.side==='BUY'?'buy':'sell'}">${fill.side}</td><td class="right mono">${priceCad(fill.price)}</td><td class="right mono">${cad(fill.estimatedCostCad)}</td></tr>`).join('')}</tbody></table></div>`:empty('No paper crossings yet','A hypothetical fill is recorded only if a later public book crosses a paper quote before its expiry.')}</section></div>
+    ${paperStudyView()}
     <div class="radar-method">MODEL · C$${a.quoteCad} quote size · ${a.feeBpsPerFill} bps fee per fill · ${a.hedgeBpsRoundTrip} bps round-trip hedge allowance · ${a.riskBufferBps} bps risk buffer · C$${a.minimumDepthCad} minimum book depth. A negative break-even fee means the modeled edge fails even at zero maker fees. These are research assumptions, not your exchange fee tier. Public snapshots cannot establish queue position or actual fills. No orders are sent.</div>`;
 }
 
@@ -224,6 +254,28 @@ async function refreshMarket() {
   } finally {
     marketLoading = false;
     if (page === 'radar' && me?.user) render();
+    if (selectedMarket && (paperStudyKey !== `${selectedMarket}:${feeScenario}:${paperHours}`
+        || Date.now()-paperStudyFetchedAt > (paperHours===168 ? 600_000 : 60_000))) refreshPaperStudy();
+  }
+}
+async function refreshPaperStudy() {
+  if (!me?.user || !selectedMarket || paperStudyLoading) return;
+  const key = `${selectedMarket}:${feeScenario}:${paperHours}`;
+  paperStudyLoading = true; paperStudyError = '';
+  try {
+    const result = await api(`/api/paper/study?symbol=${encodeURIComponent(selectedMarket)}&fee=${feeScenario}&hours=${paperHours}`);
+    if (key === `${selectedMarket}:${feeScenario}:${paperHours}`) {
+      paperStudyData = result; paperStudyKey = key; paperStudyFetchedAt = Date.now();
+    }
+  } catch (error) {
+    if (key === `${selectedMarket}:${feeScenario}:${paperHours}`) paperStudyError = error.message;
+  } finally {
+    paperStudyLoading = false;
+    if (key === `${selectedMarket}:${feeScenario}:${paperHours}`) {
+      paperStudyKey = key; paperStudyFetchedAt = Date.now();
+    }
+    if (page === 'radar' && me?.user) render();
+    if (key !== `${selectedMarket}:${feeScenario}:${paperHours}`) refreshPaperStudy();
   }
 }
 function render() {
@@ -239,11 +291,12 @@ function render() {
   $('feeScenario')?.addEventListener('change',event=>{
     feeScenario=Number(event.target.value); paperSessions={}; paper=null;
     if (rawMarketData) marketData={...withFeeScenario(rawMarketData,feeScenario),stale:marketData?.stale||rawMarketData.stale};
-    render();
+    paperStudyData=null; render(); refreshPaperStudy();
   });
   document.querySelectorAll('[data-market]').forEach(button=>button.addEventListener('click',()=>{
-    selectedMarket=button.dataset.market; paper=paperSessions[selectedMarket]||null; render();
+    selectedMarket=button.dataset.market; paper=paperSessions[selectedMarket]||null; paperStudyData=null; render(); refreshPaperStudy();
   }));
+  $('paperHours')?.addEventListener('change',event=>{paperHours=Number(event.target.value);paperStudyData=null;render();refreshPaperStudy();});
   $('paperToggle')?.addEventListener('click',()=>{
     const book=marketData?.books.find(item=>item.symbol===selectedMarket);
     if (!book || marketData.stale || Date.now()-marketData.sampledAt>45_000) return;

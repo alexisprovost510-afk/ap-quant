@@ -16,7 +16,7 @@ export function newPaperSession(book) {
   return {
     symbol: book.symbol, startedAt: Date.now(), initialMid: book.mid,
     cashCad: 5000, assetQty: 5000 / book.mid, initialAssetQty: 5000 / book.mid,
-    running: false, quote: null, fills: [], estimatedCostsCad: 0,
+    running: false, quote: null, fills: [], fillCount: 0, estimatedCostsCad: 0,
     lastSampledAt: 0,
   };
 }
@@ -28,7 +28,7 @@ export function paperMetrics(session, book) {
   return {
     navCad, versusHoldCad: navCad - holdCad,
     inventoryPct: navCad > 0 ? session.assetQty * book.mid / navCad : 0,
-    fills: session.fills.length, estimatedCostsCad: session.estimatedCostsCad,
+    fills: session.fillCount ?? session.fills.length, estimatedCostsCad: session.estimatedCostsCad,
   };
 }
 
@@ -53,6 +53,7 @@ export function advancePaper(session, book, assumptions, now = Date.now()) {
         next.cashCad += side === 'BUY' ? -(notional + estimatedCost) : notional - estimatedCost;
         next.assetQty += side === 'BUY' ? qty : -qty;
         next.estimatedCostsCad += estimatedCost;
+        next.fillCount = (next.fillCount ?? next.fills.length) + 1;
         next.fills.unshift({sampledAt: book.sampledAt, side, price, qty, notionalCad: notional, estimatedCostCad: estimatedCost});
         next.fills = next.fills.slice(0, 50);
       }
@@ -65,7 +66,7 @@ export function advancePaper(session, book, assumptions, now = Date.now()) {
     next.quote = {
       bid: inventoryPct < 0.75 ? book.paperBid : null,
       ask: inventoryPct > 0.25 ? book.paperAsk : null,
-      sampledAt: book.sampledAt, expiresAt: book.sampledAt + 30_000,
+      sampledAt: book.sampledAt, expiresAt: book.sampledAt + (assumptions.quoteTtlMs ?? 30_000),
     };
   }
   return next;

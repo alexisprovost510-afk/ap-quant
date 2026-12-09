@@ -2,19 +2,18 @@
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark"><title>AP Quant — Systematic Intelligence</title>
-  <link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/desk.css"><script type="module" src="/app.js"></script>
 </head><body>
-  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
-  <header class="topbar"><a href="/" class="brand"><span class="mark">AP<span>Q</span></span><span>AP <strong>QUANT</strong><small>RESEARCH TERMINAL</small></span></a>
-    <div class="top-right"><span class="mode-dot"></span><span>RESEARCH & DEMO ONLY</span><span id="userBadge" class="user-badge hidden"></span><button id="logout" class="ghost hidden">Sign out</button></div>
+  <header class="topbar"><a href="/" class="brand"><span class="mark">A<span>Q</span></span><span>AP <strong>QUANT</strong><small>RESEARCH TERMINAL</small></span></a>
+    <div class="top-right"><span class="terminal-version">DESK / 01</span><span class="mode-chip"><span class="mode-dot"></span> RESEARCH MODE</span><span id="userBadge" class="user-badge hidden"></span><button id="logout" class="ghost hidden">Sign out</button></div>
   </header>
   <main id="authScreen" class="auth-wrap">
-    <div class="hero-copy"><div class="eyebrow">SYSTEMATIC INTELLIGENCE / DISCIPLINED EXECUTION</div><h1>Quant research,<br><em>under your control.</em></h1>
-      <p>Explore factor driven ETF rotation, inspect transparent backtests, and connect a TradeLocker demo account in one private workspace.</p>
-      <div class="hero-tags"><span>POINT-IN-TIME SIGNALS</span><span>EXPLICIT RISK</span><span>DEMO CONNECTION</span></div>
-      <div class="hero-footer">No verified performance is displayed until a documented research run is imported. Trading with real money is disabled.</div>
+    <div class="hero-copy"><div class="eyebrow">AP QUANT / RESEARCH DESK</div><h1>Evidence before<br><em>execution.</em></h1>
+      <p>A private desk for ETF rotation research, risk controls and documented backtests. Connect a TradeLocker demo account when you are ready to inspect it.</p>
+      <div class="auth-spec"><div><span>01</span><strong>MARKET DATA</strong><small>Adjusted ETF history</small></div><div><span>02</span><strong>STRATEGY</strong><small>Point-in-time signals</small></div><div><span>03</span><strong>RISK ENGINE</strong><small>Exposure and drawdown limits</small></div><div><span>04</span><strong>EXECUTION</strong><small>Disabled in this release</small></div></div>
+      <div class="hero-footer">RESEARCH SIMULATIONS ONLY <span>·</span> NO LIVE ORDER ROUTING</div>
     </div>
-    <section class="auth-card panel"><div class="card-kicker">YOUR WORKSPACE</div><h2 id="authTitle">Welcome back</h2><p id="authIntro">Sign in to access your research terminal.</p>
+    <section class="auth-card panel"><div class="card-kicker">SECURE WORKSPACE / APQ-01</div><h2 id="authTitle">Terminal access</h2><p id="authIntro">Sign in to open your research desk.</p>
       <form id="authForm"><label>Email address<input name="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
         <label>Password<input id="authPassword" name="password" type="password" autocomplete="current-password" minlength="12" required placeholder="At least 12 characters"></label>
         <button id="authSubmit" class="primary" type="submit">Sign in <span>↗</span></button></form>
@@ -24,9 +23,9 @@
   </main>
   <div id="terminal" class="terminal hidden">
     <aside class="sidebar"><div class="sidebar-label">WORKSPACE</div>
-      <nav id="nav"><button data-page="overview" class="active">◫ <span>Overview</span></button><button data-page="research">◇ <span>Quant research</span></button>
-        <button data-page="backtests">⌁ <span>Backtesting</span></button><button data-page="portfolio">▦ <span>Portfolio</span></button>
-        <button data-page="activity">≡ <span>Trading activity</span></button><button data-page="lab">✳ <span>Strategy lab</span></button></nav>
+      <nav id="nav"><button data-page="overview" data-short="Home" aria-label="Overview" class="active">◫ <span>Overview</span></button><button data-page="research" data-short="Factors" aria-label="Quant research">◇ <span>Quant research</span></button>
+        <button data-page="backtests" data-short="Backtest" aria-label="Backtesting">⌁ <span>Backtesting</span></button><button data-page="portfolio" data-short="Portfolio" aria-label="Portfolio">▦ <span>Portfolio</span></button>
+        <button data-page="activity" data-short="Activity" aria-label="Trading activity">≡ <span>Trading activity</span></button><button data-page="lab" data-short="Lab" aria-label="Strategy lab">✳ <span>Strategy lab</span></button></nav>
       <div class="sidebar-bottom"><div class="status-tag">● SYSTEM STATUS</div><strong>Research mode</strong><small>Orders and live trading disabled</small></div>
     </aside>
     <div class="content">

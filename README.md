@@ -22,6 +22,8 @@ flowchart LR
 
 The Python research engine is in `src/ap_quant`. The Cloudflare Worker web app is in `worker/` and `web/`, with D1 for account-owned records. `dashboard/` contains an optional Streamlit research viewer. Broker credentials and tokens never belong in Git or research artifacts.
 
+The signed-in web app uses a financial research desk layout with the equity curve, benchmark gap, risk controls, factor ranking and simulated trade ledger visible together. Its visual references and data-labeling choices are documented in [docs/interface.md](docs/interface.md).
+
 ## Strategy and assumptions
 
 The initial hypothesis is that medium-term relative strength and trend persistence across broad-market and sector ETFs may carry useful information after costs, while regime and volatility controls may limit some drawdowns. This is a hypothesis, not a performance claim. The factor weights and risk parameters are in `config/default.json`. Signals use information through a completed daily bar; a rebalance decision executes no earlier than the next session close and begins affecting returns the following day. Adjusted closes approximate total-return economics. They are not executable prices, so the result is a research simulation, not a fill-level broker reconstruction.

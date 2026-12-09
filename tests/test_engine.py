@@ -93,6 +93,10 @@ class EngineTest(unittest.TestCase):
             self.assertTrue(report["simulation_only"])
             self.assertEqual(len(report["data"]["sha256"]), 64)
             self.assertIn("SPY_buy_hold", report["metrics"])
+            self.assertGreater(len(report["equity_chart"]), 2)
+            self.assertEqual(report["equity_chart"][-1]["date"], str(close.index[-1].date()))
+            self.assertEqual(report["snapshot"]["as_of"], str(close.index[-1].date()))
+            self.assertTrue(report["snapshot"]["rankings"])
             self.assertTrue((output / "decisions.json").exists())
 
 

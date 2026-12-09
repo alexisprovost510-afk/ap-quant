@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+import pandas as pd
+
 from .analytics import compare
 from .backtest import simulate, write_run
 from .data import fetch_yahoo, fetch_yahoo_chart, load_prices, manifest
@@ -57,6 +59,29 @@ def main(argv: list[str] | None = None) -> int:
         "cumulative_gross_weight_traded": sum(abs(item["weight_change"]) for item in result["trades"]),
         "total_estimated_cost_usd": float(result["curve"]["cost"].sum()),
         "orders_submitted": 0,
+    }
+    start = result["curve"].index[cfg["backtest"]["min_history_days"]]
+    comparison = close.loc[start:]
+    normalized = pd.DataFrame({
+        "strategy": result["curve"].loc[start:, "nav"] / result["curve"].loc[start, "nav"] * 100,
+        "SPY": comparison["SPY"] / comparison["SPY"].iloc[0] * 100,
+        "QQQ": comparison["QQQ"] / comparison["QQQ"].iloc[0] * 100,
+    })
+    monthly = normalized.groupby(normalized.index.to_period("M")).tail(1)
+    sampled = pd.concat([normalized.iloc[[0]], monthly]).loc[lambda frame: ~frame.index.duplicated(keep="last")]
+    report["equity_chart"] = [{"date": str(date.date()), **{name: float(value) for name, value in row.items()}}
+                              for date, row in sampled.iterrows()]
+    latest_scores = result["scores"].iloc[-1].dropna().sort_values(ascending=False)
+    last_decision = result["decisions"][-1] if result["decisions"] else None
+    report["snapshot"] = {
+        "as_of": str(close.index[-1].date()),
+        "simulated_nav_usd": float(result["curve"]["nav"].iloc[-1]),
+        "gross_exposure": float(result["curve"]["gross_exposure"].iloc[-1]),
+        "cash_weight": float(result["curve"]["cash_weight"].iloc[-1]),
+        "latest_decision": last_decision,
+        "rankings": [{"symbol": symbol, "sector": cfg["universe"][symbol], "score": float(score)}
+                     for symbol, score in latest_scores.items()],
+        "recent_simulated_trades": result["trades"][-15:],
     }
     report["config"] = cfg
     report["simulation_only"] = True

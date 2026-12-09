@@ -5,7 +5,7 @@ import {connectDemo, demoRequest, DEMO_BASE} from '../worker/tradelocker.mjs';
 
 test('password verifier accepts only the original password', async () => {
   const hash = await passwordHash('a sufficiently long password');
-  assert.ok(hash.startsWith('pbkdf2-sha256$310000$'));
+  assert.ok(hash.startsWith('pbkdf2-sha256x3$100000$'));
   assert.equal(await verifyPassword('a sufficiently long password', hash), true);
   assert.equal(await verifyPassword('incorrect password', hash), false);
 });

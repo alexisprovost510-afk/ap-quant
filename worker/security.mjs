@@ -6,14 +6,19 @@ export async function sha(value) { return hex(await crypto.subtle.digest('SHA-25
 
 export async function passwordHash(password, salt = random()) {
   if (typeof password !== 'string' || password.length < 12 || password.length > 200) throw new Error('Use a password of 12–200 characters.');
-  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({name: 'PBKDF2', salt: enc.encode(salt), iterations: 310000, hash: 'SHA-256'}, key, 256);
-  return `pbkdf2-sha256$310000$${salt}$${hex(bits)}`;
+  // Workers caps a single PBKDF2 call at 100,000 iterations. Chain three
+  // domain-separated passes so signup and login work in the deployed runtime.
+  let material = enc.encode(password);
+  for (let pass = 0; pass < 3; pass++) {
+    const key = await crypto.subtle.importKey('raw', material, 'PBKDF2', false, ['deriveBits']);
+    material = await crypto.subtle.deriveBits({name: 'PBKDF2', salt: enc.encode(`${salt}:${pass}`), iterations: 100000, hash: 'SHA-256'}, key, 256);
+  }
+  return `pbkdf2-sha256x3$100000$${salt}$${hex(material)}`;
 }
 
 export async function verifyPassword(password, stored) {
   const [name, count, salt, expected] = String(stored || '').split('$');
-  if (name !== 'pbkdf2-sha256' || count !== '310000' || !salt || !expected) return false;
+  if (name !== 'pbkdf2-sha256x3' || count !== '100000' || !salt || !expected) return false;
   try {
     const actual = await passwordHash(password, salt);
     const a = enc.encode(actual), b = enc.encode(stored);

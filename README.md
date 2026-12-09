@@ -40,7 +40,7 @@ Fixed ETF membership avoids historical index-constituent look-ahead in the initi
 6. `streamlit run dashboard/app.py` for the optional local research view.
 7. `node --test test-web/*.test.mjs` for the web API tests.
 
-The hosted web app requires a separate Cloudflare Worker, D1 database, and deployment secrets. See `docs/deployment.md`. A real TradeLocker demo login and independent audit of the ten-year simulation are still pending.
+The [hosted AP Quant app](https://ap-quant.apclipstudio.workers.dev) runs on a separate Cloudflare Worker and D1 database. Account signup, sign-in, and research report import were checked on the deployed app. See `docs/deployment.md`. A real TradeLocker demo login and independent audit of the ten-year simulation are still pending.
 
 ## Initial research result
 
@@ -56,8 +56,10 @@ The CLI creates a data manifest, backtest series, trades, benchmark comparisons,
 - [x] Market data ingestion and provenance
 - [x] Factor, portfolio, risk, and backtest engine
 - [ ] Statistical validation and experiment archive
-- [x] Sign-in web app and TradeLocker demo account-list connector (local tests; deployment pending)
-- [ ] External data validation, screenshots, and public GitHub release
+- [x] Sign-in web app deployed with a separate D1 database
+- [x] TradeLocker demo account-list connector implemented and locally tested (real demo login pending)
+- [x] Public GitHub release
+- [ ] External data validation and independent strategy audit
 
 **Author:** Alexis Provost. **Research and paper trading only.** This software is educational research, not investment advice. Backtests and paper trading may differ substantially from live trading and can lose money.
 

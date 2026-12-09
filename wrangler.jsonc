@@ -3,5 +3,5 @@
   "main": "worker/index.mjs",
   "compatibility_date": "2026-10-01",
   "assets": {"directory": "./web", "binding": "ASSETS", "run_worker_first": ["/api/*"]},
-  "d1_databases": [{"binding": "DB", "database_name": "ap-quant-db", "database_id": "REPLACE_WITH_OWN_D1_DATABASE_ID"}]
+  "d1_databases": [{"binding": "DB", "database_name": "ap-quant-db", "database_id": "745611fa-693a-4f21-8591-5f89ea0eb9bc"}]
 }
